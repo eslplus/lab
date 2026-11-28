@@ -331,6 +331,17 @@ const esc = v => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 const MONTHS = {tr:["","Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"],
                en:["","January","February","March","April","May","June","July","August","September","October","November","December"]};
 
+/* ---------- week dates ---------- */
+function weekLabel(w, lg){
+  const d=x=>{ const p=String(x).split("-").map(Number); return {y:p[0],m:p[1],d:p[2]}; };
+  const a=d(w.start), b=d(w.end), M=MONTHS[lg||lang];
+  if(a.m===b.m && a.y===b.y) return a.d+"–"+b.d+" "+M[a.m]+" "+a.y;
+  if(a.y===b.y) return a.d+" "+M[a.m]+" – "+b.d+" "+M[b.m]+" "+b.y;
+  return a.d+" "+M[a.m]+" "+a.y+" – "+b.d+" "+M[b.m]+" "+b.y;
+}
+W.year = +String(W.start).slice(0,4); W.month = +String(W.start).slice(5,7);
+C.weeks.forEach(w=>{ w.year=+String(w.start).slice(0,4); w.month=+String(w.start).slice(5,7); });
+
 /* ---------- storage (safe) ---------- */
 const store = {
   get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
@@ -344,7 +355,7 @@ let lang = store.get(KEY_LANG) || "tr";
 /* ---------- interface text ---------- */
 const T = {
  tr:{
-  week:n=>n+". Hafta", start:"Haftaya başla", resume:"Kaldığın yerden devam et", seeResult:"Sonucumu gör",
+  week:n=>n+". Hafta", unitN:n=>"Ünite "+n, start:"Haftaya başla", resume:"Kaldığın yerden devam et", seeResult:"Sonucumu gör",
   meta:["6 bölüm","yaklaşık 42 dakika","100 puan"], board:"Bu haftanın kelimeleri", sum1:"10 kelime · 3 idiom", other:"Başka bir hafta:",
   year:"Yıl", month:"Ay", wk:"Hafta",
   lTitle:"Seni tanıyalım", lSub:"Bilgilerin bu cihazda hatırlanır; gelecek hafta tekrar yazmana gerek kalmaz.",
@@ -373,7 +384,7 @@ const T = {
   over:"süre aşıldı"
  },
  en:{
-  week:n=>"Week "+n, start:"Start the week", resume:"Continue where you left off", seeResult:"See my result",
+  week:n=>"Week "+n, unitN:n=>"Unit "+n, start:"Start the week", resume:"Continue where you left off", seeResult:"See my result",
   meta:["6 sections","about 42 minutes","100 points"], board:"This week's words", sum1:"10 words · 3 idioms", other:"Another week:",
   year:"Year", month:"Month", wk:"Week",
   lTitle:"Tell us who you are", lSub:"Your details are remembered on this device, so you won't need to type them next week.",
@@ -475,7 +486,7 @@ function flushQueue(){
   q.forEach(p=>queueSend(p));
 }
 function event(type){
-  queueSend({type, weekId:W.id, year:W.year, month:W.month, week:W.week, time:new Date().toISOString(),
+  queueSend({type, weekId:W.id, year:W.year, month:W.month, week:weekLabel(W,"tr"), time:new Date().toISOString(),
     email:S&&S.user?S.user.email:"", device:/Mobi/i.test(navigator.userAgent)?"mobile":"desktop"});
 }
 
@@ -493,7 +504,7 @@ let introTimers = [];
 function renderIntro(animate){
   introTimers.forEach(clearTimeout); introTimers=[];
   const L=t();
-  $("iWhen").innerHTML = "<b>"+esc(MONTHS[lang][W.month]+" "+W.year)+"</b> · "+esc(L.week(W.week));
+  $("iWhen").innerHTML = "<b>"+esc(weekLabel(W,lang))+"</b> · "+esc(L.unitN(W.unitNo));
   const words = W.unit.split(" ");
   $("iTitle").innerHTML = words.map(w=>'<span class="w">'+esc(w)+'</span>').join(" ");
   $("iTopic").innerHTML = 'Grammar: <span class="serif">'+esc(W.grammarTopic)+'</span>';
@@ -518,7 +529,7 @@ function renderIntro(animate){
     $("iPick").innerHTML = '<span style="font-size:14px;color:#C8D3E6">'+esc(L.other)+'</span>'+
       '<select id="pY" aria-label="'+esc(L.year)+'">'+years.map(y=>'<option'+(y===W.year?" selected":"")+'>'+y+'</option>').join("")+'</select>'+
       '<select id="pW" aria-label="'+esc(L.wk)+'"></select>';
-    const fillW=()=>{ const y=+$("pY").value; $("pW").innerHTML = all.filter(w=>w.year===y).map(w=>'<option value="'+esc(w.id)+'"'+(w.id===W.id?" selected":"")+'>'+esc(MONTHS[lang][w.month]+" · "+L.week(w.week))+'</option>').join(""); };
+    const fillW=()=>{ const y=+$("pY").value; $("pW").innerHTML = all.filter(w=>w.year===y).map(w=>'<option value="'+esc(w.id)+'"'+(w.id===W.id?" selected":"")+'>'+esc(weekLabel(w,lang))+'</option>').join(""); };
     fillW(); $("pY").onchange=fillW; $("pW").onchange=()=>{ location.hash=$("pW").value; };
   } else $("iPick").innerHTML="";
 }
@@ -565,7 +576,7 @@ const fmt = sec => { const m=Math.floor(Math.abs(sec)/60), s=Math.floor(Math.abs
 
 function renderLab(){
   const L=t();
-  $("who").innerHTML = "<b>"+esc(S.user.name)+"</b><span class=\"ln2\"><br>"+esc(MONTHS[lang][W.month]+" · "+L.week(W.week))+" · "+esc(L.attempt(S.attempt))+"</span>";
+  $("who").innerHTML = "<b>"+esc(S.user.name)+"</b><span class=\"ln2\"><br>"+esc(weekLabel(W,lang))+" · "+esc(L.attempt(S.attempt))+"</span>";
   const mqWords = W.words.map(w=>"<span>"+esc(w.word)+"</span>").join("") + W.idioms.map(w=>"<span>"+esc(w.word)+"</span>").join("");
   $("mq").innerHTML = mqWords + mqWords;
   renderPills();
@@ -837,7 +848,7 @@ function finish(){
 function sendResult(){
   if(S.sent) return;
   const A=analyse(), spent=ORDER.reduce((a,k)=>a+S.sec[k].elapsed,0);
-  const p={type:"result", weekId:W.id, year:W.year, month:W.month, week:W.week, unit:W.unit,
+  const p={type:"result", weekId:W.id, year:W.year, month:W.month, week:weekLabel(W,"tr"), unit:W.unit,
     name:S.user.name, email:S.user.email, teacher:S.user.teacher, package:S.user.package, attempt:S.attempt,
     startedAt:S.startedAt, finishedAt:S.finishedAt,
     scores:ORDER.reduce((o,k)=>(o[k]=sectionScore(k).points,o),{}), total:A.total,

@@ -1,6 +1,7 @@
 /* ESL Plus Weekly Lab — settings
    sheetEndpoint: the Google Apps Script web app URL (leave empty for demo mode).
-   weeks: every published week. The newest one opens by default. */
+   weeks: every published week (id = the Monday the week starts; start/end = dates).
+   The newest week opens by default; older weeks stay available in the week picker. */
 window.LAB_CONFIG = {
   sheetEndpoint: "https://script.google.com/macros/s/AKfycbz601C9RAkObDJ2AZo6z5Bvh6FtXUVs2YuaS8LO2txNKzITIfdYArtfuYu-KNC5oZFc/exec",
 
@@ -28,6 +29,6 @@ window.LAB_CONFIG = {
   ],
 
   weeks: [
-    { id: "2026-12-w1", year: 2026, month: 12, week: 1, unit: "Crime, Justice & Rehabilitation" }
+    { id: "2026-11-23", start: "2026-11-23", end: "2026-11-29", unit: "Crime, Justice & Rehabilitation" }
   ]
 };
