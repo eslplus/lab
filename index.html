@@ -339,8 +339,10 @@ function weekLabel(w, lg){
   if(a.y===b.y) return a.d+" "+M[a.m]+" – "+b.d+" "+M[b.m]+" "+b.y;
   return a.d+" "+M[a.m]+" "+a.y+" – "+b.d+" "+M[b.m]+" "+b.y;
 }
-W.year = +String(W.start).slice(0,4); W.month = +String(W.start).slice(5,7);
-C.weeks.forEach(w=>{ w.year=+String(w.start).slice(0,4); w.month=+String(w.start).slice(5,7); });
+// A week belongs to the month that holds most of its days (the month of its Thursday).
+function weekMonth(w){ const p=String(w.start).split("-").map(Number); const d=new Date(Date.UTC(p[0],p[1]-1,p[2]+3)); return {y:d.getUTCFullYear(), m:d.getUTCMonth()+1}; }
+{ const a=weekMonth(W); W.year=a.y; W.month=a.m; }
+C.weeks.forEach(w=>{ const a=weekMonth(w); w.year=a.y; w.month=a.m; });
 
 /* ---------- storage (safe) ---------- */
 const store = {
@@ -364,7 +366,7 @@ const T = {
   go:"Teste geç", back:"Geri",
   eName:"Lütfen adını ve soyadını yaz.", eMail:"Geçerli bir e-posta adresi yaz.", eMail2:"E-posta adresleri aynı değil.", eSel:"Lütfen listeden seç.", eKvkk:"Devam etmek için onay vermen gerekiyor.",
   attempt:n=>n>1?n+". deneme (pratik)":"1. deneme",
-  sections:{vocab1:["Kelime 1","Anlam eşleştirme"],vocab2:["Kelime 2","Eş anlamlı eşleştirme"],grammar:["Gramer","Narrative Tenses"],reading:["Reading","Oku ve cevapla"],writing:["Writing","Paragrafı tamamla"],listening:["Listening","Dinle ve cevapla"],result:["Sonuç",""]},
+  sections:{vocab1:["Vocabulary 1","Anlam eşleştirme"],vocab2:["Vocabulary 2","Eş anlamlı eşleştirme"],grammar:["Grammar","Narrative Tenses"],reading:["Reading","Oku ve cevapla"],writing:["Writing","Paragrafı tamamla"],listening:["Listening","Dinle ve cevapla"],result:["Result",""]},
   minutes:m=>m+" dk",
   i_vocab1:"Bir tanıma dokun, sonra alttaki kutudan o tanımın kelimesini seç. Yanlış koyduysan dolu kutuya dokunup geri al.",
   i_vocab2:"Bir kelimeye dokun, sonra alttaki kutudan eş anlamlısını seç.",
@@ -486,7 +488,7 @@ function flushQueue(){
   q.forEach(p=>queueSend(p));
 }
 function event(type){
-  queueSend({type, weekId:W.id, year:W.year, month:W.month, week:weekLabel(W,"tr"), time:new Date().toISOString(),
+  queueSend({type, weekId:W.id, year:W.year, month:MONTHS.tr[W.month], week:weekLabel(W,"tr"), time:new Date().toISOString(),
     email:S&&S.user?S.user.email:"", device:/Mobi/i.test(navigator.userAgent)?"mobile":"desktop"});
 }
 
@@ -828,7 +830,7 @@ function analyse(){
              "Bu haftanın kelimelerini ve gramer konusunu tekrar etmeni öneririz; sonra haftayı yeniden çözebilirsin.");
   const weak=[];
   const gw=Object.keys(gtags).filter(g=>gtags[g].r<gtags[g].t);
-  if(gw.length){ weak.push("Gramer"); notes.push("Gramer: "+gw.map(g=>W.grammar.tags[g]||g).join(", ")+" konusunu tekrar et."); }
+  if(gw.length){ weak.push("Grammar"); notes.push("Grammar: "+gw.map(g=>W.grammar.tags[g]||g).join(", ")+" konusunu tekrar et."); }
   const chk=(key,label,msg)=>{ const s=skill[key]; if(s&&s.r<s.t*0.6){ weak.push(label); notes.push(msg+" ("+s.r+"/"+s.t+")"); } };
   chk("reading-tfng","T/F/NG","True / False / Not Given: metinde hiç geçmeyen bilgiye Not Given, metne ters düşen bilgiye False de.");
   chk("reading-mcq","Reading MCQ","Çoktan seçmelide önce soruyu oku, sonra metinde ilgili cümleyi bul ve şıklarla karşılaştır.");
@@ -837,7 +839,7 @@ function analyse(){
   chk("listening-type","Listening detay","Sayı ve tarih gibi detayları dinlerken hemen not al.");
   chk("listening-spell","Spelling","Harf harf söylenen kelimeleri yazarken harfleri tek tek not al; İngilizce harflerin okunuşunu tekrar et (A, E, I, W, Q).");
   if(sectionScore("vocab1").right<8||sectionScore("vocab2").right<8) weak.push("Kelime");
-  ORDER.forEach(k=>{ const o=S.sec[k].elapsed-SEC[k].minutes*60; if(o>60) notes.push(t().sections[k][0]+" bölümünde önerilen süreyi "+Math.round(o/60)+" dk aştın; bir sonraki hafta süreyi takip etmeyi dene."); });
+  ORDER.forEach(k=>{ const o=S.sec[k].elapsed-SEC[k].minutes*60; if(o>60) notes.push(t().sections[k][0]+" bölümünde önerilen süreyi "+Math.round(o/60)+" dk aştın; bir sonraki haftada süreyi takip etmeyi dene."); });
   return {words, notes, weak, total:Math.round(total*10)/10};
 }
 function finish(){
@@ -848,7 +850,7 @@ function finish(){
 function sendResult(){
   if(S.sent) return;
   const A=analyse(), spent=ORDER.reduce((a,k)=>a+S.sec[k].elapsed,0);
-  const p={type:"result", weekId:W.id, year:W.year, month:W.month, week:weekLabel(W,"tr"), unit:W.unit,
+  const p={type:"result", weekId:W.id, year:W.year, month:MONTHS.tr[W.month], week:weekLabel(W,"tr"), unit:W.unit,
     name:S.user.name, email:S.user.email, teacher:S.user.teacher, package:S.user.package, attempt:S.attempt,
     startedAt:S.startedAt, finishedAt:S.finishedAt,
     scores:ORDER.reduce((o,k)=>(o[k]=sectionScore(k).points,o),{}), total:A.total,
