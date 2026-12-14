@@ -31,6 +31,7 @@ window.LAB_CONFIG = {
   weeks: [
     { id: "2026-11-23", start: "2026-11-23", end: "2026-11-29", unit: "Crime, Justice & Rehabilitation" },
     { id: "2026-11-30", start: "2026-11-30", end: "2026-12-06", unit: "Education, Opportunity & Inequality" },
-    { id: "2026-12-07", start: "2026-12-07", end: "2026-12-13", unit: "Money, Banking & Financial Literacy" }
+    { id: "2026-12-07", start: "2026-12-07", end: "2026-12-13", unit: "Money, Banking & Financial Literacy" },
+    { id: "2026-12-14", start: "2026-12-14", end: "2026-12-20", unit: "Healthcare Systems & Public Health" }
   ]
 };
